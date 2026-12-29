@@ -12,6 +12,7 @@ from textual.widgets import Checkbox, DataTable, Input, Label
 from portfolio_manager.config import SORT_LABELS, SORT_OPTIONS
 from portfolio_manager.providers import SearchResult
 from portfolio_manager.screens._compact import CompactMixin
+from portfolio_manager.widgets import VimDataTable
 
 
 class AddScreen(CompactMixin, ModalScreen):
@@ -23,8 +24,8 @@ class AddScreen(CompactMixin, ModalScreen):
         with Vertical(id="add-container"):
             yield Label("Add stock - type a symbol or company name:")
             yield Input(placeholder="e.g. AAPL or Apple")
-            yield DataTable(id="results", cursor_type="row")
-            yield Label("[dim]up/down + enter (or click): add | esc: cancel[/dim]", id="add-hint")
+            yield VimDataTable(id="results", cursor_type="row")
+            yield Label("[dim]up/down or j/k + enter (or click): add | esc: cancel[/dim]", id="add-hint")
 
     def on_mount(self) -> None:
         self._apply_compact()
@@ -75,8 +76,8 @@ class SortScreen(CompactMixin, ModalScreen):
     def compose(self) -> ComposeResult:
         with Vertical(id="sort-container"):
             yield Label("Sort positions by:")
-            yield DataTable(id="sort-options", cursor_type="row")
-            yield Label("[dim]up/down + enter (or click): select | esc: cancel[/dim]", id="sort-hint")
+            yield VimDataTable(id="sort-options", cursor_type="row")
+            yield Label("[dim]up/down or j/k + enter (or click): select | esc: cancel[/dim]", id="sort-hint")
 
     def on_mount(self) -> None:
         self._apply_compact()

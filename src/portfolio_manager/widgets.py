@@ -48,7 +48,23 @@ class VimSelect(Select):
         )
 
 
-class PositionsTable(DataTable):
+class VimDataTable(DataTable):
+    """DataTable that also moves the cursor with j/k (vim keys).
+
+    The home/region screens bind j/k at screen level, but DataTables inside
+    modal screens (sort picker, add-results) had no vim navigation because
+    Textual's DataTable only binds up/down. Binding on the widget keeps the
+    behaviour consistent everywhere; screens with their own j/k bindings are
+    unaffected (the widget binding simply wins, same action).
+    """
+
+    BINDINGS = [
+        Binding("j", "cursor_down", "", show=False),
+        Binding("k", "cursor_up", "", show=False),
+    ]
+
+
+class PositionsTable(VimDataTable):
     """DataTable with a frozen header row, tolerant of empty tables.
 
     textual 8.2.8 crashes when a table with fixed_rows >= 1 renders while

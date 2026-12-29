@@ -543,6 +543,26 @@ class PortfolioApp(App):
             symbols.sort()
         elif mode == "symbol_desc":
             symbols.sort(reverse=True)
+        elif mode in ("value_desc", "value_asc"):
+            valuation = self.valuation()
+            desc = mode == "value_desc"
+            # Invert for "high to low" so one ascending sort gives currency
+            # groups A-Z with value descending inside each group; unpriced
+            # holdings (+inf key) sit at their group's end in both directions.
+            sign = -1.0 if desc else 1.0
+
+            def value_key(symbol: str) -> tuple[str, float]:
+                if not valuation.empty and symbol in valuation.index:
+                    row = valuation.loc[symbol]
+                    currency = row["currency"] or ""
+                    value = row["value"]
+                    # unknown currency sorts after all real codes
+                    return currency or "\uffff", (
+                        sign * float(value) if pd.notna(value) else float("inf")
+                    )
+                return "\uffff", float("inf")
+
+            symbols.sort(key=value_key)
         else:
             def change_of(symbol: str) -> float:
                 quote = self.quotes.get(symbol)

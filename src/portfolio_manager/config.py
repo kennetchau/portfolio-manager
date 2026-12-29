@@ -19,6 +19,8 @@ SORT_OPTIONS = (
     ("symbol_desc", "Symbol Z - A"),
     ("change_desc", "Change %: high to low"),
     ("change_asc", "Change %: low to high"),
+    ("value_desc", "Value: high to low (grouped by currency)"),
+    ("value_asc", "Value: low to high (grouped by currency)"),
 )
 SORT_LABELS = {
     "default": "portfolio",
@@ -26,6 +28,8 @@ SORT_LABELS = {
     "symbol_desc": "sym z-a",
     "change_desc": "chg% hi-lo",
     "change_asc": "chg% lo-hi",
+    "value_desc": "val hi-lo",
+    "value_asc": "val lo-hi",
 }
 
 # Dashboard: how many holdings the top-holdings chart shows (persisted in
