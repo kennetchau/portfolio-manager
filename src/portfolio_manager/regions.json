@@ -1,0 +1,38 @@
+{
+  "_comment": "Region identification data for portfolio_manager.regions. keywords: ordered [keyword, region] pairs scanned against the security name (whole-word, case-insensitive; 'ex-<place>' phrases are stripped before matching). exchanges: listing exchange code -> country, used as the last-resort default. Edit this file to add regions; no code change needed.",
+  "keywords": [
+    ["india", "India"],
+    ["vietnam", "Vietnam"],
+    ["malaysia", "Malaysia"],
+    ["indonesia", "Indonesia"],
+    ["thailand", "Thailand"],
+    ["philippines", "Philippines"],
+    ["china", "China"],
+    ["japan", "Japan"],
+    ["korea", "Korea"],
+    ["taiwan", "Taiwan"],
+    ["singapore", "Singapore"],
+    ["pacific", "Pacific"],
+    ["brazil", "Brazil"],
+    ["mexico", "Mexico"],
+    ["europe", "Europe"],
+    ["toronto", "Canada"],
+    ["tsx", "Canada"],
+    ["canada", "Canada"]
+  ],
+  "exchanges": {
+    "TOR": "Canada",
+    "CVE": "Canada",
+    "CSE": "Canada",
+    "TSX": "Canada",
+    "NEO": "Canada",
+    "NYQ": "United States",
+    "NMS": "United States",
+    "NGM": "United States",
+    "ASE": "United States",
+    "PCX": "United States",
+    "BTS": "United States",
+    "BATS": "United States",
+    "IOS": "United States"
+  }
+}
