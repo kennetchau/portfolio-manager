@@ -201,7 +201,10 @@ class HomeScreen(Screen):
         if self._narrow:
             table.add_columns("Symbol", "Price / Chg")
         else:
-            table.add_columns("Symbol", "Name", "Qty", "Price", "Value", "Day Chg", "Chg %")
+            table.add_columns(
+                "Symbol", "Name", "Qty", "Price", "Value",
+                "Day Chg", "Day Chg %", "Unrealized",
+            )
 
         for symbol in self.app.sorted_symbols():
             row = valuation.loc[symbol] if symbol in valuation.index else None
@@ -210,6 +213,7 @@ class HomeScreen(Screen):
             qty = float(row["quantity"]) if row is not None else 0.0
             value = row["value"] if row is not None else float("nan")
             day = row["day_change"] if row is not None else float("nan")
+            unrealized = row["unrealized"] if row is not None else float("nan")
             currency = (row["currency"] if row is not None else "") or ""
 
             if self._narrow:
@@ -233,10 +237,18 @@ class HomeScreen(Screen):
             day_text = signed(day) if held and not math.isnan(day) else "-"
             if quote is None:
                 label = "[red](error)[/red]" if has_error else "(loading...)"
-                table.add_row(symbol, name, fmt_qty(qty), label, "-", "-", "-", key=symbol)
+                table.add_row(symbol, name, fmt_qty(qty), label, "-", "-", "-", "-", key=symbol)
                 continue
             pct = quote.change_pct
             day_color = style_for_change(day if not math.isnan(day) else None)
+            # Unrealized P/L = market value - book cost basis; only shown
+            # for held positions with a live price.
+            if held and not math.isnan(unrealized):
+                unrealized_cell = (
+                    f"[{style_for_change(unrealized)}]{signed(unrealized)}[/]"
+                )
+            else:
+                unrealized_cell = "-"
             table.add_row(
                 symbol,
                 name,
@@ -245,6 +257,7 @@ class HomeScreen(Screen):
                 f"{value_text} {currency}".strip() if held else "-",
                 f"[{day_color}]{day_text}[/]" if held and not math.isnan(day) else "-",
                 f"[{change_style(quote)}]{pct:+.2f}%[/]" if pct is not None else "-",
+                unrealized_cell,
                 key=symbol,
             )
         if selected is not None:

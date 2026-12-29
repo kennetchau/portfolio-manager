@@ -80,6 +80,7 @@ def test_position_math() -> None:
     check("AAPL day change = 300 * 1", close(val.loc["AAPL", "day_change"], 300))
     check("AAPL unrealized", close(val.loc["AAPL", "unrealized"], 3600 - 300 * (3210 / 300)))
     check("SHOP value = 3 * 22", close(val.loc["SHOP", "value"], 66))
+    check("SHOP unrealized = value - cost", close(val.loc["SHOP", "unrealized"], 66 - 3 * 20.0))
 
     totals = portfolio.currency_totals(val)
     check("USD subtotal", close(totals["USD"]["value"], 3600))
@@ -322,6 +323,20 @@ async def test_app() -> None:
         check("position after sell", close(valuation.loc["AAPL", "quantity"], 200))
         day = valuation.loc["AAPL", "day_change"]
         check("day change = qty * (price - prev close)", close(day, 200 * 1.0), str(day))
+        # unrealized: 200 * 12 (market) - 200 * avg cost (3005/300)
+        check(
+            "unrealized P/L after partial sell",
+            close(valuation.loc["AAPL", "unrealized"], 200 * 12 - 200 * (3005 / 300)),
+            str(valuation.loc["AAPL", "unrealized"]),
+        )
+
+        # home table columns: Chg % renamed to Day Chg %, Unrealized appended
+        cols = [str(c.label.plain) for c in home.query_one("#quotes").columns.values()]
+        check(
+            "home headers renamed + Unrealized column",
+            "Day Chg %" in cols and "Unrealized" in cols and "Chg %" not in cols,
+            str(cols),
+        )
 
         # summary bar: both currencies visible (wide), stacked (narrow)
         bar = home.query_one("#summary-bar")

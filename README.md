@@ -48,6 +48,10 @@ detail page), plus:
   yet simply show quantity 0. Select one and press `b` to record a buy.
 - **Total value per security** — quantity × current price (e.g. 300 shares
   of XYZ @ 10 = 3,000), shown on every home row and on the detail page.
+- **Unrealized gain/loss** — per security, `market value − book cost`
+  (qty × price − qty × weighted-average cost, fees included). Shown as an
+  `Unrealized` column on the home table; rows without a position or price
+  show `-`.
 - **Price change vs. last close** — per holding `(price − prev close) ×
   shares`, plus the portfolio-wide day change in the summary bar.
 - **Detail page = book view** — prev close, day range, volume, market cap
@@ -208,7 +212,7 @@ created_at               ┘
 Weighted-average cost: `avg_cost = Σ buy totals / Σ buy quantities`
 (fees included); sells reduce quantity but leave the average untouched.
 `value = qty × price`, `day change = (price − prev close) × qty`,
-`unrealized = value − qty × avg_cost`. Realized P/L is out of scope for v1.
+`unrealized = value − qty × avg_cost`.
 
 ## Behavior notes
 

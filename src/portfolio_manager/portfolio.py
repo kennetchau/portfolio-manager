@@ -7,8 +7,7 @@ weighted-average cost method:
     avg_cost  = sum(buy totals) / sum(buy qty)     (buy totals include fees)
 
 Sells reduce quantity but do not change the average cost, so unrealized
-P/L = quantity * current price - quantity * avg_cost. Realized P/L is out
-of scope for v1 (per product decision).
+P/L = quantity * current price - quantity * avg_cost.
 """
 
 from __future__ import annotations
