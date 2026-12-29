@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.reactive import Reactive
 from textual.strip import Strip
-from textual.widgets import DataTable, Header
+from textual.widgets import DataTable, Header, Select
+from textual.widgets._select import SelectCurrent, SelectOverlay
 
 
 class AppHeader(Header):
@@ -17,6 +20,32 @@ class AppHeader(Header):
     """
 
     icon = Reactive("○")
+
+
+class VimSelectOverlay(SelectOverlay):
+    """Select dropdown that also navigates with j/k (vim keys).
+
+    Textual 8.x OptionList only binds up/down; the overlay's type-to-search
+    ``_on_key`` swallows every other printable key (with ``event.stop()``),
+    so screen-level j/k bindings never see them either. Priority bindings on
+    the focused widget itself are checked before that handler runs and are
+    exempt from the consumed-key filter, so they are the only way in.
+    """
+
+    BINDINGS = [
+        Binding("j", "cursor_down", "", priority=True, show=False),
+        Binding("k", "cursor_up", "", priority=True, show=False),
+    ]
+
+
+class VimSelect(Select):
+    """Select whose dropdown overlay accepts j/k in addition to up/down."""
+
+    def compose(self) -> ComposeResult:
+        yield SelectCurrent(self.prompt)
+        yield VimSelectOverlay(type_to_search=self._type_to_search).data_bind(
+            compact=Select.compact
+        )
 
 
 class PositionsTable(DataTable):

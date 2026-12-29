@@ -10,6 +10,7 @@ from textual.widgets import Input, Label, Select, Static
 
 from portfolio_manager.formatting import fmt_price
 from portfolio_manager.screens._compact import CompactMixin
+from portfolio_manager.widgets import VimSelect
 
 # Alert types and their direction choices: (label, value) tuples.
 KINDS = [("price level", "price"), ("daily change %", "percent")]
@@ -58,9 +59,9 @@ class AlertScreen(CompactMixin, ModalScreen):
             yield Label("", id="alert-title")
             yield Static("", id="alert-current")
             yield Label("Alert type")
-            yield Select(KINDS, id="alert-kind", value=kind)
+            yield VimSelect(KINDS, id="alert-kind", value=kind)
             yield Label("Notify me when the price")
-            yield Select(_directions(kind), id="alert-direction", value=direction)
+            yield VimSelect(_directions(kind), id="alert-direction", value=direction)
             yield Label(
                 "Target price" if kind == "price" else "Target % (e.g. 5 = 5%)",
                 id="alert-target-label",
