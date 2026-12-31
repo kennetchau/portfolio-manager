@@ -51,6 +51,7 @@ class PortfolioApp(App):
         self.last_error: tuple[str, str] | None = None
         self.filter_text: str = ""
         self.filter_by_name: bool = False
+        self.hide_zero_holdings: bool = False
         self._fetching = False
         self._pending: set[str] = set()
         self._last_poll_at = time.time()
@@ -532,8 +533,24 @@ class PortfolioApp(App):
         if self.home_screen is not None:
             self.home_screen.render_rows()
 
+    def set_hide_zero_holdings(self, hide: bool) -> None:
+        self.hide_zero_holdings = hide
+        if self.home_screen is not None:
+            self.home_screen.render_rows()
+
+    def clear_filters(self) -> None:
+        self.filter_text = ""
+        self.hide_zero_holdings = False
+        if self.home_screen is not None:
+            self.home_screen.render_rows()
+
     def sorted_symbols(self) -> list[str]:
         symbols = self.tracked_symbols()
+        if self.hide_zero_holdings:
+            # Use current quantity, not transaction history, so closed
+            # positions with previous buys and sells are excluded as well.
+            held = set(self.held_symbols())
+            symbols = [symbol for symbol in symbols if symbol in held]
         mode = self.sort_mode
         if mode == "default":
             order = self.portfolio_order()

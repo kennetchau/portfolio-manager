@@ -1,4 +1,4 @@
-/* Northstar web client — no framework, no build step. */
+/* Portfolio Manager web client — no framework, no build step. */
 (() => {
   'use strict';
 
@@ -7,6 +7,7 @@
     view: 'overview',
     currency: null,
     filter: '',
+    hideZeroHoldings: false,
     sortKey: null,
     sortDirection: 'asc',
     modal: null,
@@ -40,7 +41,7 @@
     return `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${icons[name] || icons.box}</svg>`;
   }
 
-  const themeStorageKey = 'northstar-theme';
+  const themeStorageKey = 'portfolio-manager-theme';
   function savedTheme() {
     try {
       const value = localStorage.getItem(themeStorageKey);
@@ -151,6 +152,9 @@
     return `<span class="stock-avatar ${avatarClass(region)}">${esc(String(symbol).replace(/[^A-Za-z0-9]/g, '').slice(0, 3) || '—')}</span>`;
   }
   function holding(symbol) { return state.data?.holdings.find((item) => item.symbol === symbol); }
+  function hasTransactionHistory(symbol) {
+    return (state.data?.transactions || []).some((transaction) => transaction.symbol === symbol);
+  }
   function currentCurrency() {
     const currencies = Object.keys(state.data?.totals || {}).sort();
     if (state.currency && currencies.includes(state.currency)) return state.currency;
@@ -301,7 +305,12 @@
 
   function filteredHoldings() {
     const query = state.filter.trim().toLowerCase();
-    const rows = (state.data?.holdings || []).filter((item) => !query || item.symbol.toLowerCase().includes(query) || item.name.toLowerCase().includes(query));
+    // Current quantity determines visibility, not transaction history. This
+    // also hides closed positions that still have earlier buys and sells.
+    const rows = (state.data?.holdings || []).filter((item) =>
+      (!state.hideZeroHoldings || item.has_position) &&
+      (!query || item.symbol.toLowerCase().includes(query) || item.name.toLowerCase().includes(query))
+    );
     if (!state.sortKey) return rows;
 
     const direction = state.sortDirection === 'asc' ? 1 : -1;
@@ -323,7 +332,7 @@
   function holdingRow(item) {
     const currency = item.currency || '';
     return `<tr class="clickable" data-action="detail" data-symbol="${esc(item.symbol)}">
-      <td><div class="holding-cell">${avatar(item.symbol, item.region)}<div class="stock-identity"><span class="stock-symbol">${esc(item.symbol)} ${!item.has_position ? '<span class="pill">watchlist</span>' : ''}</span><span class="stock-name" title="${esc(item.name)}">${esc(item.name)}</span></div></div></td>
+      <td><div class="holding-cell">${avatar(item.symbol, item.region)}<div class="stock-identity"><span class="stock-symbol">${esc(item.symbol)} ${!item.has_position ? `<span class="pill">${hasTransactionHistory(item.symbol) ? 'closed' : 'watchlist'}</span>` : ''}</span><span class="stock-name" title="${esc(item.name)}">${esc(item.name)}</span></div></div></td>
       <td class="numeric">${item.price === null ? '—' : money(item.price, currency)}</td>
       <td class="numeric ${changeClass(item.change_pct)}">${percent(item.change_pct)}</td>
       <td class="numeric">${quantity(item.quantity)}</td>
@@ -336,15 +345,29 @@
 
   function holdingsRows() {
     const rows = filteredHoldings();
-    if (!rows.length) return `<tr><td colspan="8">${emptyState('No matching holdings', 'Try another ticker or company name.', 'add-stock', 'Add a stock')}</td></tr>`;
+    if (!rows.length) {
+      const copy = state.hideZeroHoldings
+        ? 'No open positions match. Zero-quantity symbols, including closed positions, are hidden.'
+        : 'Try another ticker or company name.';
+      return `<tr><td colspan="8">${emptyState('No matching holdings', copy, 'add-stock', 'Add a stock')}</td></tr>`;
+    }
     return rows.map(holdingRow).join('');
+  }
+
+  function updateHoldingsResults() {
+    const body = $('#holdings-body');
+    if (body) body.innerHTML = holdingsRows();
+    const count = $('#holdings-result-count');
+    if (count) count.textContent = `${filteredHoldings().length} of ${state.data.holdings.length} securities`;
   }
 
   function renderHoldings() {
     const data = state.data;
     const held = data.holdings.filter((item) => item.has_position).length;
+    const closed = data.holdings.filter((item) => !item.has_position && hasTransactionHistory(item.symbol)).length;
+    const watchlist = data.holdings.length - held - closed;
     return `<div class="card table-card">
-      <div class="card-header"><div><h2 class="card-title">Your portfolio</h2><p class="card-subtitle">${held} open position${held === 1 ? '' : 's'} · ${data.holdings.length - held} watchlist entr${data.holdings.length - held === 1 ? 'y' : 'ies'}</p></div><div class="table-toolbar"><div class="search-input-wrap">${icon('search')}<input class="input search-input" id="holding-filter" type="search" placeholder="Filter symbol or company…" value="${esc(state.filter)}" aria-label="Filter holdings"></div></div></div>
+      <div class="card-header"><div><h2 class="card-title">Your portfolio</h2><p class="card-subtitle">${held} open position${held === 1 ? '' : 's'} · ${closed} closed · ${watchlist} watchlist entr${watchlist === 1 ? 'y' : 'ies'}</p></div><div class="table-toolbar"><div class="search-input-wrap">${icon('search')}<input class="input search-input" id="holding-filter" type="search" placeholder="Filter symbol or company…" value="${esc(state.filter)}" aria-label="Filter holdings"></div><label class="holdings-filter-toggle" title="Hide zero-quantity symbols, including closed positions with transaction history"><input type="checkbox" id="hide-zero-holdings" ${state.hideZeroHoldings ? 'checked' : ''}><span>Hide zero holdings</span></label></div></div>
       <div class="table-scroll"><table><thead><tr>${Object.keys(holdingSortLabels).map(holdingSortHeader).join('')}<th scope="col" aria-label="Actions"></th></tr></thead><tbody id="holdings-body">${holdingsRows()}</tbody></table></div><div class="table-footer"><span id="holdings-result-count">${filteredHoldings().length} of ${data.holdings.length} securities</span><span>Click a column to sort · select a row for details</span></div>
     </div>`;
   }
@@ -667,10 +690,7 @@
   document.addEventListener('input', (event) => {
     if (event.target.id === 'holding-filter') {
       state.filter = event.target.value;
-      const body = $('#holdings-body');
-      if (body) body.innerHTML = holdingsRows();
-      const count = $('#holdings-result-count');
-      if (count) count.textContent = `${filteredHoldings().length} of ${state.data.holdings.length} securities`;
+      updateHoldingsResults();
     }
     if (event.target.id === 'stock-search') {
       clearTimeout(state.searchTimer);
@@ -679,6 +699,10 @@
   });
 
   document.addEventListener('change', (event) => {
+    if (event.target.id === 'hide-zero-holdings') {
+      state.hideZeroHoldings = event.target.checked;
+      updateHoldingsResults();
+    }
     if (event.target.id === 'trade-side') {
       const side = event.target.value;
       const title = $('.modal-header h2', modalRoot);

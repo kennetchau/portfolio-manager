@@ -106,7 +106,7 @@ def main() -> None:
             assert response.status == 200
             assert len(payload["holdings"]) == 2
         with urllib.request.urlopen(url + "/") as response:
-            assert b"Northstar" in response.read()
+            assert b"Portfolio Manager" in response.read()
         request = urllib.request.Request(
             url + "/api/trades",
             data=json.dumps({"symbol": "AAPL", "side": "sell", "quantity": 999, "price": 12}).encode(),

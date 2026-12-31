@@ -105,22 +105,26 @@ class SortScreen(CompactMixin, ModalScreen):
 
 
 class FilterScreen(CompactMixin, ModalScreen):
-    """Quick filter: the positions narrow as you type (symbol match).
+    """Quick filter with optional company-name and zero-holding filters.
 
-    Company-name matching is an optional sub-feature: toggle the checkbox
-    (click, or Tab from the input then Space).
+    Company-name matching and hiding zero-quantity positions are independent
+    checkboxes (click, or Tab between the checkboxes then Space).
     """
 
-    BINDINGS = [Binding("escape", "cancel", "Cancel", priority=True)]
+    BINDINGS = [
+        Binding("escape", "cancel", "Close", priority=True),
+        Binding("ctrl+r", "clear_filters", "Reset filters", priority=True),
+    ]
 
     def compose(self) -> ComposeResult:
         with Vertical(id="filter-container"):
             yield Label(id="filter-mode")
             yield Input(id="filter-input", placeholder="e.g. G")
             yield Checkbox("Match company names too", id="name-toggle")
+            yield Checkbox("Hide zero holdings", id="zero-toggle")
             yield Label(
-                "[dim]typing filters live | enter: keep | esc: clear | "
-                "tab: move focus to checkbox, space toggles[/dim]",
+                "[dim]typing filters live | enter/esc: keep & close | ctrl+r: clear | "
+                "tab: checkboxes, space toggles[/dim]",
                 id="filter-hint",
             )
 
@@ -129,25 +133,34 @@ class FilterScreen(CompactMixin, ModalScreen):
         inp = self.query_one("#filter-input", Input)
         inp.value = self.app.filter_text
         self.query_one("#name-toggle", Checkbox).value = self.app.filter_by_name
+        self.query_one("#zero-toggle", Checkbox).value = self.app.hide_zero_holdings
         self._update_mode_label()
         inp.focus()
 
     def _update_mode_label(self) -> None:
         mode = "symbol + company names" if self.app.filter_by_name else "symbol only"
+        if self.app.hide_zero_holdings:
+            mode += " + open positions only"
         self.query_one("#filter-mode", Label).update(f"Filtering by: [b]{mode}[/b]")
 
     def on_input_changed(self, event: Input.Changed) -> None:
         self.app.set_filter(event.value)
 
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
-        self.app.filter_by_name = bool(event.value)
+        if event.checkbox.id == "name-toggle":
+            self.app.filter_by_name = bool(event.value)
+            # Re-apply current filter text so the list updates immediately.
+            self.app.set_filter(self.query_one("#filter-input", Input).value)
+        elif event.checkbox.id == "zero-toggle":
+            self.app.set_hide_zero_holdings(bool(event.value))
         self._update_mode_label()
-        # re-apply current filter text so the list updates immediately
-        self.app.set_filter(self.query_one("#filter-input", Input).value)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         self.app.pop_screen()  # keep the filter applied
 
     def action_cancel(self) -> None:
-        self.app.set_filter("")
+        self.app.pop_screen()  # close without changing the active filters
+
+    def action_clear_filters(self) -> None:
+        self.app.clear_filters()
         self.app.pop_screen()

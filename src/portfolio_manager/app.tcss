@@ -62,8 +62,8 @@
 }
 #filter-container Input { margin-bottom: 1; }
 
-#name-toggle { margin: 0 0 1 0; }
-#name-toggle:focus {
+#name-toggle, #zero-toggle { margin: 0 0 1 0; }
+#name-toggle:focus, #zero-toggle:focus {
     border: round $accent;
     padding: 0 1;
 }

@@ -47,7 +47,7 @@ class HomeScreen(Screen):
         Binding("o", "sort", "Sort"),
         Binding("f", "filter", "Filter"),
         Binding("tab", "dashboard", "Dashboard", priority=True),
-        Binding("escape", "clear_filter", "", show=False),
+        Binding("ctrl+r", "clear_filter", "Reset filters", show=False),
         Binding("q", "quit", "Quit"),
     ]
 
@@ -118,9 +118,14 @@ class HomeScreen(Screen):
 
         sort_part = f"[dim]sort: {SORT_LABELS[self.app.sort_mode]} (o)[/dim]"
         filter_part = None
+        filter_parts = []
         if self.app.filter_text:
             names = " +names" if self.app.filter_by_name else ""
-            filter_part = f"[cyan]filter: {self.app.filter_text}{names} (esc clears)[/cyan]"
+            filter_parts.append(f"{self.app.filter_text}{names}")
+        if self.app.hide_zero_holdings:
+            filter_parts.append("open only")
+        if filter_parts:
+            filter_part = f"[cyan]filter: {' + '.join(filter_parts)} (ctrl+r clears)[/cyan]"
         error_part = None
         if self.app.last_error is not None:
             symbol, message = self.app.last_error
@@ -327,8 +332,8 @@ class HomeScreen(Screen):
         self.app.push_screen(DashboardScreen())
 
     def action_clear_filter(self) -> None:
-        if self.app.filter_text:
-            self.app.set_filter("")
+        if self.app.filter_text or self.app.hide_zero_holdings:
+            self.app.clear_filters()
 
     def action_cursor_up(self) -> None:
         self.query_one("#quotes", PositionsTable).action_cursor_up()

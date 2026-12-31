@@ -365,6 +365,14 @@ async def test_app() -> None:
         check("cached symbol listed on home", any(str(k.value) == "MSFT" for k in keys), str(keys))
         valuation = app.valuation()
         check("cached symbol shows qty 0", "MSFT" in valuation.index and close(valuation.loc["MSFT", "quantity"], 0))
+        app.set_hide_zero_holdings(True)
+        keys = {str(k.value) for k in home.query_one("#quotes").rows.keys()}
+        check(
+            "open-only filter hides zero-qty watchlist row",
+            "MSFT" not in keys and "AAPL" in keys,
+            str(keys),
+        )
+        app.set_hide_zero_holdings(False)
         totals = app.currency_totals()
         # AAPL 200 @ 12 = 2400 USD holdings; cash = -3,005 (AAPL buy) + 1,200
         # (AAPL sell) = -1,805; MSFT (qty 0) must not add to it
@@ -391,6 +399,55 @@ async def test_app() -> None:
         ok, msg = app.add_trade("SHOP", "sell", 5, 22.0)
         check("closing sell allowed", ok, msg)
         check("SHOP now flat", close(app.valuation().loc["SHOP", "quantity"], 0.0))
+
+        # The filter dialog must hide flat positions even though SHOP still
+        # has a complete buy/sell history. Escape must preserve that filter;
+        # Ctrl+R is the dedicated reset shortcut in both dialog and home.
+        from portfolio_manager.screens.modals import FilterScreen
+
+        app.push_screen(FilterScreen())
+        await settle(pilot)
+        filter_screen = app.screen
+        check(
+            "filter dialog has zero-holding toggle",
+            filter_screen.query_one("#zero-toggle") is not None,
+        )
+        filter_screen.query_one("#zero-toggle").value = True
+        await settle(pilot)
+        check("zero-holding toggle updates app state", app.hide_zero_holdings)
+        keys = {str(k.value) for k in home.query_one("#quotes").rows.keys()}
+        check(
+            "open-only filter hides closed position with history",
+            "SHOP" not in keys and "AAPL" in keys and "MSFT" in keys,
+            str(keys),
+        )
+        filter_screen.query_one("#filter-input").value = "A"
+        await settle(pilot)
+        await pilot.press("escape")
+        await settle(pilot)
+        check(
+            "escape closes dialog without clearing filters",
+            app.screen is home and app.hide_zero_holdings and app.filter_text == "A",
+        )
+        keys = {str(k.value) for k in home.query_one("#quotes").rows.keys()}
+        check("escape preserves closed-position filtering", "SHOP" not in keys, str(keys))
+
+        await pilot.press("f")
+        await settle(pilot)
+        check("filter dialog reopens with option enabled", isinstance(app.screen, FilterScreen))
+        await pilot.press("ctrl+r")
+        await settle(pilot)
+        check(
+            "ctrl+r clears filters from dialog",
+            app.screen is home and not app.hide_zero_holdings and app.filter_text == "",
+        )
+        keys = {str(k.value) for k in home.query_one("#quotes").rows.keys()}
+        check("dialog reset restores closed position", "SHOP" in keys, str(keys))
+
+        app.set_hide_zero_holdings(True)
+        await pilot.press("ctrl+r")
+        await settle(pilot)
+        check("ctrl+r clears filters from home", not app.hide_zero_holdings)
 
         # compact cell keeps price AND change percentage, without clutter
         from portfolio_manager.formatting import stacked_cell

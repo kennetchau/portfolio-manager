@@ -11,15 +11,29 @@ Track what you own, record buys and sells, and see what it's all worth.
 
 ## Screenshots
 
+### Web app
+
+| Web overview | Web holdings (dark mode) |
+|--------------|--------------------------|
+| ![Web portfolio overview](docs/screenshots/web-overview.png) | ![Web holdings table in dark mode](docs/screenshots/web-holdings.png) |
+
+**Mobile overview**
+
+![Responsive web app on a mobile viewport](docs/screenshots/web-mobile.png)
+
+### Terminal app
+
 | Portfolio | Dashboard |
 |-----------|-----------|
 | ![Portfolio home](docs/screenshots/home.png) | ![Dashboard](docs/screenshots/dashboard.png) |
 | **Detail** (quote + book + history) | **Region drill-down** (exact holdings) |
 | ![Detail](docs/screenshots/detail.png) | ![Region](docs/screenshots/region.png) |
 
-Screenshots are generated from the real app with a deterministic offline
-demo provider — regenerate them with `python scripts/make_screenshots.py`
-(requires `cairosvg` for the PNGs; the SVG sources are written alongside).
+Web screenshots were captured from the real app in headless Chromium using a
+deterministic portfolio of fictional companies and ETFs. Terminal screenshots
+are generated from the real app with the same offline approach; regenerate them
+with `python scripts/make_screenshots.py` (requires `cairosvg` for the PNGs; SVG
+sources are written alongside).
 
 ## Features
 
@@ -88,23 +102,58 @@ detail page), plus:
 
 ## Web GUI
 
-The original terminal app is still available, and a responsive web GUI shares
-the same SQLite database, pandas position math, and price provider. Start it
-with either command:
+Web mode is a responsive browser interface for the same portfolio. It shares
+the TUI's SQLite database, pandas position calculations, and price provider;
+there is no separate web database or Node.js application to maintain.
+
+### Run web mode
+
+After installing the project, either web entry point works:
 
 ```sh
-portfolio-manager
-# or, without installing the entry point:
+portfolio-manager       # default entry point: opens the web GUI
+portfolio-manager-web   # explicit web entry point
+```
+
+From a source checkout with dependencies available:
+
+```sh
 PYTHONPATH=src python -m portfolio_manager.web --port 8000
 ```
 
-Open **http://127.0.0.1:8000**. The web interface includes an overview with
-per-currency totals and allocation/region charts, clickable region drill-downs
-with exact holdings, a filterable holdings book, transaction history, cash
-deposits/withdrawals, stock search, and one-shot price alerts. Use `--host` to change the bind address and
-`--no-refresh` to disable automatic market-data polling. It uses only the
-Python standard library for HTTP and the frontend; no Node.js or new web
-framework is required.
+Open **http://127.0.0.1:8000**. The server binds to localhost by default and
+accepts `--host`, `--port`, and `--no-refresh`. For example, the last option
+disables automatic market-data polling when you only want an offline shell.
+
+### What web mode includes
+
+- **Overview:** per-currency portfolio value, day change, cash, armed alerts,
+  allocation bars (top five holdings plus Other), and value by region. Select a
+  region to see the exact holdings behind it.
+- **Holdings:** live symbol/company search, clickable column headers with
+  ascending/descending sorting, cost basis, market value, and unrealized P/L.
+  **Hide zero holdings** removes watchlist entries and closed positions, even
+  when those symbols still have previous transactions.
+- **Trading and activity:** record buys and sells with quantity, price, fees,
+  timestamps, and notes; over-sells are rejected. Browse transaction history
+  and manage per-currency cash deposits and withdrawals.
+- **Security details:** open a holding for its quote, book, unrealized P/L,
+  transaction history, and price-alert controls. Search and add new symbols
+  without leaving the app.
+- **Price alerts:** create one-shot absolute-price or daily-percentage targets.
+  Matching quotes disarm the alert and produce an in-browser toast notification.
+- **Responsive design:** desktop and mobile navigation, horizontally scrollable
+  data tables, and a persistent light/dark theme that follows the system
+  preference until you choose one explicitly.
+
+The HTTP service uses only the Python standard library; the frontend is plain
+HTML, CSS, and JavaScript with no build step. Quotes load in the background, so
+the first view can briefly show loading states. Currencies remain separate and
+are never combined through implicit FX conversion.
+
+**Local-use note:** the default server is intended for localhost. If you change
+`--host` to expose it beyond your machine, add appropriate authentication and
+authorization first.
 
 ## Install & run
 
@@ -138,7 +187,7 @@ Vim-style keys work throughout: `h`/`l` (dashboard sections) and `k`/`j`
 | o           | Sort picker (portfolio / symbol / change % order)   |
 | f           | Quick filter (type to narrow, live)                 |
 | tab         | Swap to the **dashboard**                           |
-| esc         | Clear the active filter                             |
+| ctrl+r      | Clear the active filters                            |
 | q           | Quit                                                |
 
 ### Dashboard (`tab` from home)
@@ -184,10 +233,15 @@ Vim-style keys work throughout: `h`/`l` (dashboard sections) and `k`/`j`
 |-------------|-------------------------------------------------------|
 | up/down     | Move through results / options                        |
 | enter       | Add / select the highlighted row (add: enter in the search box searches first, then enter on a result adds it) |
-| esc         | Cancel (filter: also clears the active filter)        |
+| esc         | Cancel / close (filter: keeps the active filters)     |
+| ctrl+r      | (filter only) Clear the active filters                |
 
-Filter specifics: filtering is live as you type; `enter` keeps the filter;
-`tab` moves focus to the "match company names" checkbox, `space` toggles it.
+Filter specifics: filtering is live as you type; `enter` or `esc` keeps the
+filter and closes the dialog; `tab` moves between the **Match company names**
+and **Hide zero holdings** checkboxes, and `space` toggles them. Hide zero
+holdings shows only current positions, excluding watchlist entries and closed
+positions even when their transaction history remains. `ctrl+r` clears the
+text and zero-holding filters from either the dialog or the home screen.
 
 ## Data model (SQLite via SQLAlchemy)
 
@@ -285,9 +339,9 @@ src/portfolio_manager/
   regions.py     best-effort region identification (country -> name -> exchange)
   regions.json   region keyword/exchange lists - edit data, not code
 scripts/
-  make_screenshots.py  regenerate the README screenshots (offline)
+  make_screenshots.py  regenerate terminal README screenshots (offline)
 docs/
-  screenshots/   PNG + SVG captures used in this README
+  screenshots/   Screenshot assets used in this README
 smoke_test.py    headless end-to-end smoke test (offline)
 web_smoke_test.py offline web service + HTTP smoke test
 ```

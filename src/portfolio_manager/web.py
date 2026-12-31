@@ -611,7 +611,7 @@ class PortfolioHTTPServer(ThreadingHTTPServer):
 
 
 class PortfolioRequestHandler(BaseHTTPRequestHandler):
-    server_version = "NorthstarPortfolio/1.0"
+    server_version = "PortfolioManager/1.0"
 
     @property
     def service(self) -> PortfolioService:

@@ -1,4 +1,4 @@
-/* Northstar — a quiet, data-dense interface for a busy portfolio. */
+/* Portfolio Manager — a quiet, data-dense interface for a busy portfolio. */
 :root {
   color-scheme: light;
   --ink: #172b3a;
@@ -64,8 +64,8 @@ svg { display: block; width: 20px; height: 20px; flex: 0 0 auto; }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; margin-bottom: 46px; }
 .brand-mark { width: 34px; height: 34px; color: #a99fff; }
 .brand-mark svg { width: 34px; height: 34px; }
-.brand-copy { display: flex; flex-direction: column; line-height: 1.1; }
-.brand-copy strong { color: #fff; font-size: 21px; font-weight: 650; letter-spacing: -.7px; }
+.brand-copy { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.brand-copy strong { color: #fff; font-size: 17px; font-weight: 650; letter-spacing: -.4px; white-space: nowrap; }
 .brand-copy small { margin-top: 7px; color: #8194a9; font-size: 8px; font-weight: 700; letter-spacing: 1.55px; }
 .nav-label { padding: 0 14px; margin: 0 0 12px; color: #6f849b; font-size: 9px; font-weight: 700; letter-spacing: 1.6px; }
 .main-nav { display: flex; flex-direction: column; gap: 5px; }
@@ -221,6 +221,9 @@ h1 { margin-bottom: 7px; color: var(--heading); font-size: clamp(25px, 2.4vw, 34
 .table-card { overflow: hidden; }
 .table-card .card-header { padding-bottom: 17px; }
 .table-toolbar { display: flex; align-items: center; gap: 10px; }
+.holdings-filter-toggle { min-height: 39px; display: inline-flex; align-items: center; gap: 7px; padding: 0 4px; color: var(--muted); font-size: 11px; white-space: nowrap; cursor: pointer; }
+.holdings-filter-toggle:hover { color: var(--heading); }
+.holdings-filter-toggle input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .search-input-wrap { position: relative; }
 .search-input-wrap svg { position: absolute; top: 50%; left: 11px; width: 15px; height: 15px; color: #91a1b1; transform: translateY(-50%); pointer-events: none; }
 .input, .select, .textarea {
