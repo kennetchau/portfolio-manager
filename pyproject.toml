@@ -1,7 +1,7 @@
 [project]
 name = "portfolio-manager"
 version = "0.1.0"
-description = "Keyboard-driven terminal portfolio manager: buy/sell tracking, positions, valuation (built on the stock-tracker reference)"
+description = "Terminal and responsive web portfolio manager: buy/sell tracking, positions, valuation, and analytics"
 readme = "README.md"
 authors = [
     { name = "harness" }
@@ -15,7 +15,9 @@ dependencies = [
 ]
 
 [project.scripts]
-portfolio-manager = "portfolio_manager:main"
+portfolio-manager = "portfolio_manager.web:main"
+portfolio-manager-web = "portfolio_manager.web:main"
+portfolio-manager-tui = "portfolio_manager:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -25,4 +27,4 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-portfolio_manager = ["*.tcss", "*.json"]
+portfolio_manager = ["*.tcss", "*.json", "web/*"]

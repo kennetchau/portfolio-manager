@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142338">
+  <script>
+    (() => {
+      let saved = null;
+      try { saved = localStorage.getItem('northstar-theme'); } catch (_) { /* storage may be unavailable */ }
+      const theme = saved === 'light' || saved === 'dark'
+        ? saved
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <meta name="description" content="Northstar — a clear, calm view of your investment portfolio.">
+  <title>Northstar · Portfolio Manager</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview" data-view="overview" aria-label="Northstar overview">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 28 16 16 28.5 4 16 16 3.5Z" stroke="currentColor" stroke-width="2"/><path d="m16 9 7 7-7 7-7-7 7-7Z" fill="currentColor"/><path d="M16 3.5V9m12.5 7H23M16 28.5V23M4 16h7" stroke="currentColor" stroke-width="2"/></svg>
+        </span>
+        <span class="brand-copy"><strong>northstar</strong><small>PORTFOLIO MANAGER</small></span>
+      </a>
+
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="holdings">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2 21h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Holdings</span>
+          <span class="nav-count" id="holdings-count">0</span>
+        </button>
+        <button class="nav-item" data-view="activity">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7h11l-3-3m3 3-3 3M17 17H6l3 3m-3-3 3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Activity</span>
+        </button>
+        <button class="nav-item" data-view="alerts">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Price alerts</span>
+          <span class="nav-count alert-count" id="alerts-count">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="nav-label">MANAGE</div>
+      <nav class="main-nav secondary-nav" aria-label="Portfolio management">
+        <button class="nav-item" data-action="cash">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M16 15h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Cash & deposits</span>
+        </button>
+        <button class="nav-item" data-action="add-stock">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 5 5M11 8v6M8 11h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Add a stock</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="data-source">
+          <span class="status-dot" id="source-dot"></span>
+          <div><strong>Market data</strong><small id="provider-label">Connecting…</small></div>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="sidebar-foot"><span>LOCAL WORKSPACE</span><span>v1.0</span></div>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu icon-button" data-action="toggle-sidebar" aria-label="Open navigation">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-slash">/</span><strong id="page-title">Overview</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <div class="live-pill" id="live-pill"><span class="status-dot"></span><span id="quote-status">Loading quotes</span></div>
+          <button class="icon-button theme-toggle" data-action="toggle-theme" aria-label="Switch to dark mode" title="Switch to dark mode">
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button class="icon-button refresh-button" data-action="refresh" aria-label="Refresh quotes" title="Refresh quotes">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="avatar" title="Local portfolio">JD</div>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">YOUR FINANCIAL COMMAND CENTER</p>
+            <h1 id="heading">Good morning, investor.</h1>
+            <p class="page-subheading" id="subheading">A clear view of what you own and how it’s moving.</p>
+          </div>
+          <div class="heading-actions">
+            <button class="button button-secondary" data-action="add-stock">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Add stock
+            </button>
+            <button class="button button-primary" data-action="trade">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M7 7h11l-3-3m3 3-3 3M17 17H6l3 3m-3-3 3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Record trade
+            </button>
+          </div>
+        </section>
+
+        <div id="view-root" class="view-root" aria-live="polite">
+          <div class="loading-state"><span class="spinner"></span><span>Opening your portfolio…</span></div>
+        </div>
+      </main>
+      <footer class="app-footer"><span>Northstar · Your data stays in your local SQLite workspace</span><span id="footer-updated">—</span></footer>
+    </div>
+  </div>
+  <div class="sidebar-scrim" data-action="toggle-sidebar"></div>
+  <div id="modal-root"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 # Portfolio Manager
 
-A fast, keyboard-driven terminal (TUI) stock **portfolio manager**, built on
-the same stack and design theme as the reference `stock-tracker` widget
+A fast stock **portfolio manager** with a responsive web GUI and a keyboard-driven
+terminal (TUI) alternative, built on the same stack and design theme as the
+reference `stock-tracker` widget
 ([Textual](https://textual.io) + [yfinance](https://pypi.org/project/yfinance/),
 no API key required), with SQLite-backed trade tracking and pandas position
 math.
@@ -85,6 +86,26 @@ detail page), plus:
   **exact holdings** behind that bar (drill further with `↑`/`↓` / `k`/`j`
   + `enter`).
 
+## Web GUI
+
+The original terminal app is still available, and a responsive web GUI shares
+the same SQLite database, pandas position math, and price provider. Start it
+with either command:
+
+```sh
+portfolio-manager
+# or, without installing the entry point:
+PYTHONPATH=src python -m portfolio_manager.web --port 8000
+```
+
+Open **http://127.0.0.1:8000**. The web interface includes an overview with
+per-currency totals and allocation/region charts, clickable region drill-downs
+with exact holdings, a filterable holdings book, transaction history, cash
+deposits/withdrawals, stock search, and one-shot price alerts. Use `--host` to change the bind address and
+`--no-refresh` to disable automatic market-data polling. It uses only the
+Python standard library for HTTP and the frontend; no Node.js or new web
+framework is required.
+
 ## Install & run
 
 Requires Python 3.14+ (same as the reference app).
@@ -92,11 +113,13 @@ Requires Python 3.14+ (same as the reference app).
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e .
-portfolio-manager
+portfolio-manager       # web GUI at http://127.0.0.1:8000
+portfolio-manager-tui   # original terminal interface
 ```
 
-## Keys
+## Terminal keys
 
+The following keys apply to the original `portfolio-manager-tui` interface.
 Vim-style keys work throughout: `h`/`l` (dashboard sections) and `k`/`j`
 (vertical navigation and scrolling) alongside the arrow keys.
 
@@ -229,6 +252,7 @@ Weighted-average cost: `avg_cost = Σ buy totals / Σ buy quantities`
 ```sh
 python smoke_test.py   # headless: position math, DB layer, full TUI run
                        # with a fake provider - no network needed
+python web_smoke_test.py  # offline web service + HTTP adapter checks
 ```
 
 ## Project layout
@@ -236,6 +260,8 @@ python smoke_test.py   # headless: position math, DB layer, full TUI run
 ```
 src/portfolio_manager/
   app.py         Textual App: state, quote polling, trade recording
+  web.py         Standard-library HTTP service + JSON API for the web GUI
+  web/           Responsive HTML/CSS/JavaScript frontend (no build step)
   config.py      timing/layout constants + sort options + top-N settings
   formatting.py  pure display helpers (prices, changes, styles)
   charts.py      dependency-free horizontal bar charts (Rich Text)
@@ -263,6 +289,7 @@ scripts/
 docs/
   screenshots/   PNG + SVG captures used in this README
 smoke_test.py    headless end-to-end smoke test (offline)
+web_smoke_test.py offline web service + HTTP smoke test
 ```
 
 Dependency direction (no cycles): `config` / `formatting` / `widgets` /
